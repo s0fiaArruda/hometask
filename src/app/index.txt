@@ -1,0 +1,362 @@
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Image,
+} from 'react-native';
+import { useEffect, useState } from 'react';
+
+import { router, useLocalSearchParams } from 'expo-router';
+
+/* Imagens */
+import Moeda from './assets/moeda.png';
+import seta from './assets/seta.png';
+import base from './assets/casa/fundocasavazia.png';
+
+// Adicione aqui os imports e as imagens dos outros cômodos.
+const comodos = [base];
+
+type Tarefa = {
+  id: number;
+  texto: string;
+  concluida: boolean;
+};
+
+export default function HomeScreen() {
+  /* Lista inicial de tarefas */
+  const [tarefas, setTarefas] = useState<Tarefa[]>([
+    { id: 1, texto: 'Estudar React-Native', concluida: false },
+    { id: 2, texto: 'Aprender useState', concluida: false },
+    { id: 3, texto: 'Criar a primeira tela', concluida: false },
+  ]);
+
+  /* Recebe uma nova tarefa enviada pela outra página */
+  const { novaTarefa } = useLocalSearchParams<{
+    novaTarefa?: string | string[];
+  }>();
+
+  useEffect(() => {
+    const textoRecebido = Array.isArray(novaTarefa)
+      ? novaTarefa[0]
+      : novaTarefa;
+
+    if (textoRecebido && textoRecebido.trim() !== '') {
+      const nova: Tarefa = {
+        id: Date.now(),
+        texto: textoRecebido,
+        concluida: false,
+      };
+      setTarefas((atuais) => [...atuais, nova]);
+      router.setParams({ novaTarefa: '' });
+    }
+  }, [novaTarefa]);
+
+  /* Marca ou desmarca uma tarefa */
+  function concluirTarefa(id: number) {
+    setTarefas((atuais) =>
+      atuais.map((item) =>
+        item.id === id ? { ...item, concluida: !item.concluida } : item
+      )
+    );
+  }
+
+  /* Exclui uma tarefa */
+  function excluirTarefa(id: number) {
+    setTarefas((atuais) => atuais.filter((item) => item.id !== id));
+  }
+
+  /* Troca o cômodo exibido pelas setas */
+  const [indiceComodo, setIndiceComodo] = useState(0);
+
+  function MudarComodo() {
+    setIndiceComodo((atual) => (atual - 1 + comodos.length) % comodos.length);
+  }
+
+  function MudarComodo2() {
+    setIndiceComodo((atual) => (atual + 1) % comodos.length);
+  }
+
+  /* Contadores */
+  const totalConcluidas = tarefas.filter((item) => item.concluida).length;
+  // Regra provisória: uma moeda por tarefa concluída.
+  const totalMoedas = totalConcluidas;
+  const progresso = tarefas.length > 0
+    ? (totalConcluidas / tarefas.length) * 100
+    : 0;
+
+  return (
+    <View style={styles.container}>
+      {/* Cabeçalho com nome do aplicativo e contador de moedas */}
+      <View style={styles.topo}>
+        <View style={styles.dintitle}>
+          <Text style={styles.titulo}>HomeTask</Text>
+          <View style={styles.dinheiro}>
+            <Image source={Moeda} style={styles.moeda} />
+            <Text style={styles.qntMoedas}>{totalMoedas}</Text>
+          </View>
+        </View>
+
+        {/* Imagem do cômodo e setas para alternar */}
+        <View style={styles.containerImage}>
+          <TouchableOpacity
+            style={styles.botaoSeta}
+            onPress={MudarComodo}
+            accessibilityLabel="Cômodo anterior"
+          >
+            <Image source={seta} style={styles.setaesq} />
+          </TouchableOpacity>
+
+          <View style={styles.areaComodo}>
+            <Image
+              source={comodos[indiceComodo]}
+              style={styles.comodo}
+              resizeMode="contain"
+            />
+          </View>
+
+          <TouchableOpacity
+            style={styles.botaoSeta}
+            onPress={MudarComodo2}
+            accessibilityLabel="Próximo cômodo"
+          >
+            <Image source={seta} style={styles.setadir} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Painel laranja com barra de progresso e cartões */}
+      <View style={styles.painelTarefas}>
+        <View style={styles.barraFundo}>
+          <View style={[styles.barraProgresso, { width: `${progresso}%` }]} />
+        </View>
+
+        <ScrollView
+          style={styles.lista}
+          contentContainerStyle={styles.listaConteudo}
+          showsVerticalScrollIndicator={false}
+        >
+          {tarefas.length === 0 && (
+            <View style={styles.vazioContainer}>
+              <Ionicons name="happy-outline" size={40} color="#bdbdbd" />
+              <Text style={styles.vazioTexto}>Nenhuma tarefa por aqui!</Text>
+            </View>
+          )}
+
+          {tarefas.map((item) => (
+            <View key={item.id} style={styles.itemContainer}>
+              <TouchableOpacity
+                style={styles.itemTexto}
+                onPress={() => concluirTarefa(item.id)}
+              >
+                <Ionicons
+                  name={item.concluida ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={22}
+                  color={item.concluida ? '#2e7d32' : '#49cbd0'}
+                  style={styles.iconeTarefa}
+                />
+                <Text style={[styles.item, item.concluida && styles.itemConcluido]}>
+                  {item.texto}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => excluirTarefa(item.id)}
+                accessibilityLabel={`Excluir tarefa ${item.texto}`}
+              >
+                <Ionicons name="trash-outline" size={20} color="#e53935" />
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* Ajuste o caminho abaixo caso sua página tenha outro nome */}
+        <TouchableOpacity
+          style={styles.botaoAdicionar}
+          onPress={() => router.push('/adicionarTarefa')}
+          accessibilityLabel="Adicionar tarefa"
+        >
+          <Ionicons name="add" size={42} color="#ffffff" />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Fundo azul-claro da tela inteira.
+  container: {
+    flex: 1,
+    backgroundColor: '#BFEAFF',
+  },
+
+  // Parte superior: título, moedas e imagem do cômodo.
+  topo: {
+    flex: 1,
+    paddingTop: 40,
+    paddingHorizontal: 20,
+  },
+
+  // Nome à esquerda e contador de moedas à direita.
+  dintitle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  titulo: {
+    fontSize: 25,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  dinheiro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 105,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#ffffff',
+    borderRadius: 30,
+  },
+  moeda: {
+    width: 35,
+    height: 35,
+    resizeMode: 'contain',
+  },
+  qntMoedas: {
+    marginLeft: 5,
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#555555',
+  },
+
+  // Área que ocupa o espaço entre o cabeçalho e o painel de tarefas.
+  containerImage: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  areaComodo: {
+    flex: 1,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  comodo: {
+    width: '100%',
+    height: '100%',
+  },
+
+  // Área clicável das setas.
+  botaoSeta: {
+    padding: 5,
+  },
+  setaesq: {
+    width: 28,
+    height: 28,
+    resizeMode: 'contain',
+  },
+  // Espelha a imagem para a seta apontar para o lado oposto.
+  setadir: {
+    width: 28,
+    height: 28,
+    resizeMode: 'contain',
+    transform: [{ scaleX: -1 }],
+  },
+
+  // Painel laranja com cantos arredondados na parte superior.
+  painelTarefas: {
+    flex: 1.35,
+    backgroundColor: '#FFBF59',
+    borderTopLeftRadius: 35,
+    borderTopRightRadius: 35,
+    paddingTop: 28,
+    paddingHorizontal: 20,
+  },
+
+  // Fundo cinza da barra de progresso.
+  barraFundo: {
+    width: '100%',
+    height: 33,
+    marginBottom: 20,
+    backgroundColor: '#D5D5D5',
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  // Parte turquesa da barra; sua largura acompanha as tarefas concluídas.
+  barraProgresso: {
+    height: '100%',
+    backgroundColor: '#49CBD0',
+    borderRadius: 20,
+  },
+
+  lista: {
+    flex: 1,
+  },
+  // Espaço inferior para os cartões não ficarem atrás do botão +.
+  listaConteudo: {
+    paddingBottom: 95,
+  },
+
+  // Cartão branco individual de cada tarefa.
+  itemContainer: {
+    minHeight: 120,
+    marginBottom: 18,
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+  },
+  itemTexto: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  iconeTarefa: {
+    marginRight: 8,
+  },
+  item: {
+    flexShrink: 1,
+    fontSize: 16,
+    color: '#555555',
+  },
+  // Aparência do texto depois que a tarefa é concluída.
+  itemConcluido: {
+    textDecorationLine: 'line-through',
+    color: '#aaaaaa',
+  },
+
+  // Cartão exibido quando não existem tarefas.
+  vazioContainer: {
+    padding: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+  },
+  vazioTexto: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#999999',
+  },
+
+  // Botão turquesa de adicionar no canto inferior direito.
+  botaoAdicionar: {
+    position: 'absolute',
+    right: 5,
+    bottom: 10,
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#49CBD0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 5,
+  },
+});

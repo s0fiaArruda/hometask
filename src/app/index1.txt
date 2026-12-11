@@ -1,0 +1,117 @@
+import { View,Text,StyleSheet,TouchableOpacity,ScrollView,Image,} from 'react-native';
+/*importando imagens */
+import Moeda from 'assets/moeda.png';
+import seta from  'assets/seta.png';
+import base from 'assets/casa/fundocasavazia.png'
+/*Fim imagens */
+import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+
+
+export default function HomeScreen() {
+
+  /*tarefas*/ 
+  const [tarefas, setTarefas] = useState([
+    {
+      id: 1,
+      texto: 'Estudar React-Native',
+      concluida: false,
+    },
+    {
+      id: 2,
+      texto: 'Aprender useState',
+      concluida: false,
+    },
+    {
+      id: 3,
+      texto: 'Criar a primeira tela',
+      concluida: false,
+    },
+  ]);
+  /*TAREFAS*/ 
+
+  /*FUNCÕES*/
+
+
+  return (
+    <View style={styles.container}>{/*tela*/}
+    
+    <View style={styles.dintitle}>{/*titulo e moedas que fica na parte de cima da tela*/}
+      <Text style={styles.titulo}>HomeTask</Text>
+      <View style={styles.dinheiro}>
+        <Image
+         style={styles.moeda}
+         source={Moeda}
+        />
+        <Text style={styles.qntMoedas}>{totalMoedas}</Text>{/*fazer as variáveis*/}
+      </View>{/*fim div do contador de moedas */}
+      
+    </View>{/*fim da div titulo e moedas */}
+    
+    <View style={styles.containerImage}>{/*imagens da casa que varia de acordo com os preços 
+    juntamente com as setas */}
+      {/*seta ESQUEDA para trocas */}
+      <TouchableOpacity style={styles.setaEsq} onPress={MudarComodo}>
+        <Image
+        style={Styles.setaesq}/>
+      </TouchableOpacity>{/*FIM seta Esquerda */}   
+
+      <View>{/*imagem da casa*/}
+        <Image
+        style={styles.comodo}
+        id='comodo'/>
+      </View>{/*fim imagem da casa */}  
+
+      {/*seta DIREITA para trocas */}
+      <TouchableOpacity style={styles.setaDir} onPress={MudarComodo2}>
+        <Image
+        style={Styles.setadir}/>
+      </TouchableOpacity>{/*FIM seta direita */}
+
+      </View>{/*fim imagens e setas do aplicativo */}
+
+      {/*parte das atividades */}
+      <ScrollView>
+              {tarefas.length === 0 && (
+                <View style={styles.vazioContainer}>
+                  <Ionicons name="happy-outline" size={40} color="#bdbdbd" />
+                  <Text style={styles.vazioTexto}>Nenhuma tarefa por aqui!</Text>
+                </View>
+              )}
+      
+              {tarefas.map((item) => (
+                <View key={item.id} style={styles.itemContainer}>
+                  <TouchableOpacity
+                    style={styles.itemTexto}
+                    onPress={() => concluirTarefa(item.id)}
+                  >
+                    <Ionicons
+                      name={item.concluida ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={item.concluida ? '#2e7d32' : '#2196f3'}
+                      style={{ marginRight: 8 }}
+                    />
+                    <Text
+                      style={[
+                        styles.item,
+                        item.concluida && styles.itemConcluido,
+                      ]}
+                    >
+                      {item.texto}
+                    </Text>
+                  </TouchableOpacity>
+      
+                  <TouchableOpacity onPress={() => excluirTarefa(item.id)}>
+                    <Ionicons name="trash-outline" size={20} color="#e53935" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+      {/*fim parte das atividades*/}
+      </View>
+  )}
+
+  const styles = StyleSheet.create({
+    
+  })
